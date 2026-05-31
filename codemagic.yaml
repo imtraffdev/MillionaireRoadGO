@@ -13,7 +13,7 @@ workflows:
           - certificate_credentials # <-- (CERTIFICATE_PRIVATE_KEY - Put your Certificate Private Key here)
           #- other
         vars:
-          XCODE_PROJECT: "MillionaireRoad.xcodeproj" # <-- Put the name of your workspace here.
+          XCODE_PROJECT: "MillionaireRoadGO.xcodeproj" # <-- Put the name of your workspace here.
           XCODE_SCHEME: "MillionaireRoad" # <-- Put the name of your scheme here.
           BUNDLE_ID: "com.millionaireroad.app" # <-- Put your Bundle Id here.
           APP_STORE_APPLE_ID: 6774951809 # <-- Put the app id number here. This is found in App Store Connect > App > General > App Information
