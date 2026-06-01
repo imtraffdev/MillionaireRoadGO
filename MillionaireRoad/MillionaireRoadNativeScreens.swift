@@ -8,38 +8,47 @@ struct MillionaireRoadAppShell: View {
         GeometryReader { proxy in
             ZStack {
                 MillionaireRoadAppBackground()
+                if MillionaireRoadStore.MillionaireRoadState.hasCompletedGoalBuilder {
+                    VStack(spacing: 0) {
+                        MillionaireRoadSelectedScreen(MillionaireRoadShowToast: MillionaireRoadShowToast)
+                            .frame(width: proxy.size.width)
+                            .frame(maxHeight: .infinity)
+                            .background(MillionaireRoadTheme.deep.opacity(0.58))
+                            .clipped()
 
-                VStack(spacing: 0) {
-                    Group {
-                        switch MillionaireRoadStore.MillionaireRoadState.selectedTab {
-                        case .road:
-                            MillionaireRoadDashboardScreen(MillionaireRoadShowToast: MillionaireRoadShowToast)
-                        case .log:
-                            MillionaireRoadLogScreen(MillionaireRoadShowToast: MillionaireRoadShowToast)
-                        case .plan:
-                            MillionaireRoadPlanScreen(MillionaireRoadShowToast: MillionaireRoadShowToast)
-                        case .insights:
-                            MillionaireRoadInsightsScreen()
-                        case .profile:
-                            MillionaireRoadProfileScreen()
-                        }
+                        MillionaireRoadTabBar()
+                            .padding(.horizontal, 12)
+                            .padding(.top, 12)
+                            .padding(.bottom, 30)
+                            .frame(width: proxy.size.width)
+                            .background(MillionaireRoadTheme.asphalt.opacity(0.98))
                     }
-                    .frame(width: proxy.size.width)
-                    .frame(maxHeight: .infinity)
-                    .background(MillionaireRoadTheme.deep.opacity(0.58))
-                    .clipped()
-
-                    MillionaireRoadTabBar()
-                        .padding(.horizontal, 12)
-                        .padding(.top, 12)
-                        .padding(.bottom, 30)
-                        .frame(width: proxy.size.width)
-                        .background(MillionaireRoadTheme.asphalt.opacity(0.98))
+                } else {
+                    MillionaireRoadGoalBuilderScreen(MillionaireRoadShowToast: MillionaireRoadShowToast)
                 }
-                .frame(width: proxy.size.width, height: proxy.size.height)
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
             .clipped()
+        }
+    }
+}
+
+struct MillionaireRoadSelectedScreen: View {
+    @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
+    var MillionaireRoadShowToast: (String) -> Void
+
+    var body: some View {
+        switch MillionaireRoadStore.MillionaireRoadState.selectedTab {
+        case .road:
+            MillionaireRoadDashboardScreen(MillionaireRoadShowToast: MillionaireRoadShowToast)
+        case .cashflow:
+            MillionaireRoadCashflowScreen(MillionaireRoadShowToast: MillionaireRoadShowToast)
+        case .simulate:
+            MillionaireRoadSimulatorScreen(MillionaireRoadShowToast: MillionaireRoadShowToast)
+        case .learn:
+            MillionaireRoadLearnScreen()
+        case .reports:
+            MillionaireRoadReportsScreen(MillionaireRoadShowToast: MillionaireRoadShowToast)
         }
     }
 }
@@ -50,7 +59,6 @@ struct MillionaireRoadTabBar: View {
     var body: some View {
         GeometryReader { proxy in
             let itemWidth = max(54, (proxy.size.width - 32) / CGFloat(MillionaireRoadTab.allCases.count))
-
             HStack(spacing: 8) {
                 ForEach(MillionaireRoadTab.allCases) { tab in
                     Button {
@@ -62,7 +70,7 @@ struct MillionaireRoadTabBar: View {
                             Text(tab.rawValue)
                                 .font(.system(size: 10, weight: .black))
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.72)
+                                .minimumScaleFactor(0.7)
                         }
                         .foregroundStyle(MillionaireRoadStore.MillionaireRoadState.selectedTab == tab ? MillionaireRoadTheme.abyss : MillionaireRoadTheme.frost.opacity(0.76))
                         .frame(width: itemWidth, height: 58)
@@ -86,26 +94,212 @@ private extension View {
     }
 }
 
-struct MillionaireRoadDashboardScreen: View {
+struct MillionaireRoadGoalBuilderScreen: View {
     @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
+    @State private var MillionaireRoadCapital = "0"
+    @State private var MillionaireRoadIncome = "5000"
+    @State private var MillionaireRoadExpenses = "3200"
+    @State private var MillionaireRoadSideIncome = "600"
+    @State private var MillionaireRoadTargetDate = Calendar.current.date(byAdding: .year, value: 12, to: Date()) ?? Date()
+    @State private var MillionaireRoadRisk = "Balanced"
     var MillionaireRoadShowToast: (String) -> Void
 
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                MillionaireRoadHeader(title: "Millionaire Road GO", subtitle: "TRACK THE ROAD TO $1M", balance: MillionaireRoadStore.MillionaireRoadNetWorthText)
-                MillionaireRoadDashboardHero()
-
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                    MillionaireRoadStatTile(title: "Current Level", value: MillionaireRoadStore.MillionaireRoadCurrentLevel.title, icon: "flag.checkered", color: MillionaireRoadTheme.gold)
-                    MillionaireRoadStatTile(title: "This Month", value: MillionaireRoadStore.MillionaireRoadCurrency(MillionaireRoadStore.MillionaireRoadMonthlyLogged), icon: "calendar", color: MillionaireRoadTheme.green)
-                    MillionaireRoadStatTile(title: "ETA", value: "\(MillionaireRoadStore.MillionaireRoadProjectedMonths)m", icon: "timer", color: MillionaireRoadTheme.cyan)
-                    MillionaireRoadStatTile(title: "Logs", value: "\(MillionaireRoadStore.MillionaireRoadState.stats.logCount)", icon: "list.bullet.clipboard", color: MillionaireRoadTheme.purple)
+                MillionaireRoadHeader(title: "Build Your Roadmap", subtitle: "PERSONAL CAPITAL PLAN", balance: "$1M")
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Create a starting plan")
+                        .font(.system(size: 24, weight: .black))
+                    Text("Enter rough monthly numbers. The app will turn them into a dashboard, route scenarios, milestones and reports.")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(MillionaireRoadTheme.muted)
+                    MillionaireRoadMoneyField(title: "Starting capital", text: $MillionaireRoadCapital)
+                    MillionaireRoadMoneyField(title: "Monthly income", text: $MillionaireRoadIncome)
+                    MillionaireRoadMoneyField(title: "Monthly expenses", text: $MillionaireRoadExpenses)
+                    MillionaireRoadMoneyField(title: "Side income", text: $MillionaireRoadSideIncome)
+                    DatePicker("Target review date", selection: $MillionaireRoadTargetDate, displayedComponents: .date)
+                    Picker("Planning style", selection: $MillionaireRoadRisk) {
+                        ForEach(["Conservative", "Balanced", "Ambitious"], id: \.self) { Text($0).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    Button {
+                        MillionaireRoadStore.MillionaireRoadCompleteGoalBuilder(
+                            startingCapital: Double(MillionaireRoadCapital) ?? 0,
+                            monthlyIncome: Double(MillionaireRoadIncome) ?? 0,
+                            monthlyExpenses: Double(MillionaireRoadExpenses) ?? 0,
+                            sideIncome: Double(MillionaireRoadSideIncome) ?? 0,
+                            targetDate: MillionaireRoadTargetDate,
+                            riskStyle: MillionaireRoadRisk
+                        )
+                        MillionaireRoadShowToast("Roadmap created")
+                    } label: {
+                        Label("Create Roadmap", systemImage: "map.fill")
+                    }
+                    .buttonStyle(MillionaireRoadPrimaryButtonStyle())
+                    Button("Use Default Plan") {
+                        MillionaireRoadStore.MillionaireRoadSkipGoalBuilder()
+                    }
+                    .buttonStyle(MillionaireRoadSecondaryButtonStyle())
                 }
+                .padding(16)
+                .MillionaireRoadPanel(cornerRadius: 24)
+            }
+            .MillionaireRoadScreenPadding()
+        }
+        .scrollIndicators(.hidden)
+    }
+}
 
-                MillionaireRoadTrendCard()
-                MillionaireRoadSourceMixCard()
-                MillionaireRoadLevelRoad()
+struct MillionaireRoadDashboardScreen: View {
+    @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
+    var MillionaireRoadShowToast: (String) -> Void
+
+    var body: some View {
+        MillionaireRoadScreen(title: "Capital Road", subtitle: "DASHBOARD", balance: MillionaireRoadStore.MillionaireRoadNetWorthText) {
+            MillionaireRoadDashboardHero()
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                MillionaireRoadStatTile(title: "Monthly Surplus", value: MillionaireRoadStore.MillionaireRoadCurrency(MillionaireRoadStore.MillionaireRoadMonthlySurplus), icon: "arrow.up.forward.circle.fill", color: MillionaireRoadTheme.green)
+                MillionaireRoadStatTile(title: "Savings Rate", value: "\(Int(MillionaireRoadStore.MillionaireRoadSavingsRate * 100))%", icon: "percent", color: MillionaireRoadTheme.gold)
+                MillionaireRoadStatTile(title: "Projected Date", value: MillionaireRoadStore.MillionaireRoadProjectedTargetDateText, icon: "calendar", color: MillionaireRoadTheme.cyan)
+                MillionaireRoadStatTile(title: "Next Milestone", value: MillionaireRoadStore.MillionaireRoadNextMilestone.title, icon: "flag.checkered", color: MillionaireRoadTheme.purple)
+            }
+            MillionaireRoadTrendCard()
+            MillionaireRoadLevelRoad()
+        }
+    }
+}
+
+struct MillionaireRoadCashflowScreen: View {
+    @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
+    @State private var MillionaireRoadKind = MillionaireRoadCashflowKind.income
+    @State private var MillionaireRoadCategory = MillionaireRoadCashflowCategory.salary
+    @State private var MillionaireRoadTitle = ""
+    @State private var MillionaireRoadAmount = ""
+    @State private var MillionaireRoadWithdrawTitle = ""
+    @State private var MillionaireRoadWithdrawAmount = ""
+    var MillionaireRoadShowToast: (String) -> Void
+
+    var body: some View {
+        MillionaireRoadScreen(title: "Cashflow", subtitle: "INCOME, EXPENSES, SAVINGS", balance: MillionaireRoadStore.MillionaireRoadCurrency(MillionaireRoadStore.MillionaireRoadMonthlySurplus)) {
+            MillionaireRoadCashflowSummary()
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Add monthly record")
+                    .font(.system(size: 20, weight: .black))
+                Picker("Type", selection: $MillionaireRoadKind) {
+                    ForEach(MillionaireRoadCashflowKind.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                Picker("Category", selection: $MillionaireRoadCategory) {
+                    ForEach(MillionaireRoadCashflowCategory.allCases) { Text($0.rawValue).tag($0) }
+                }
+                TextField("Title", text: $MillionaireRoadTitle)
+                    .MillionaireRoadInputSurface()
+                TextField("Amount", text: $MillionaireRoadAmount)
+                    .keyboardType(.decimalPad)
+                    .MillionaireRoadInputSurface()
+                Button {
+                    let value = Double(MillionaireRoadAmount.replacingOccurrences(of: ",", with: ".")) ?? 0
+                    MillionaireRoadShowToast(MillionaireRoadStore.MillionaireRoadAddCashflow(kind: MillionaireRoadKind, category: MillionaireRoadCategory, title: MillionaireRoadTitle, amount: value))
+                    if value > 0 {
+                        MillionaireRoadAmount = ""
+                        MillionaireRoadTitle = ""
+                    }
+                } label: {
+                    Label("Save Record", systemImage: "plus.circle.fill")
+                }
+                .buttonStyle(MillionaireRoadPrimaryButtonStyle())
+            }
+            .padding(16)
+            .MillionaireRoadPanel(cornerRadius: 24)
+            MillionaireRoadCapitalSubtractCard(
+                MillionaireRoadTitle: $MillionaireRoadWithdrawTitle,
+                MillionaireRoadAmount: $MillionaireRoadWithdrawAmount,
+                MillionaireRoadShowToast: MillionaireRoadShowToast
+            )
+            MillionaireRoadCategoryBreakdownCard()
+            MillionaireRoadCashflowList()
+        }
+        .onChange(of: MillionaireRoadCategory) { newValue in
+            MillionaireRoadKind = newValue.defaultKind
+        }
+    }
+}
+
+struct MillionaireRoadSimulatorScreen: View {
+    @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
+    @State private var MillionaireRoadIncomeBoost = 0.0
+    @State private var MillionaireRoadExpenseCut = 0.0
+    @State private var MillionaireRoadExtraSide = 0.0
+    var MillionaireRoadShowToast: (String) -> Void
+
+    var customMonthly: Double {
+        max(1, MillionaireRoadStore.MillionaireRoadMonthlySurplus + MillionaireRoadIncomeBoost + MillionaireRoadExpenseCut + MillionaireRoadExtraSide)
+    }
+
+    var customMonths: Int {
+        Int(ceil(max(0, MillionaireRoadStore.MillionaireRoadState.targetAmount - MillionaireRoadStore.MillionaireRoadState.currentNetWorth) / customMonthly))
+    }
+
+    var body: some View {
+        MillionaireRoadScreen(title: "Scenario Simulator", subtitle: "COMPARE ROUTES", balance: "\(customMonths)m") {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Custom route")
+                    .font(.system(size: 22, weight: .black))
+                MillionaireRoadSliderRow(title: "Increase income", value: $MillionaireRoadIncomeBoost, range: 0...50000)
+                MillionaireRoadSliderRow(title: "Reduce expenses", value: $MillionaireRoadExpenseCut, range: 0...25000)
+                MillionaireRoadSliderRow(title: "Add side income", value: $MillionaireRoadExtraSide, range: 0...50000)
+                HStack {
+                    MillionaireRoadMetricPill(title: "Monthly surplus", value: MillionaireRoadStore.MillionaireRoadCurrency(customMonthly))
+                    MillionaireRoadMetricPill(title: "ETA", value: "\(customMonths) months")
+                }
+            }
+            .padding(16)
+            .MillionaireRoadPanel(cornerRadius: 24)
+
+            ForEach(MillionaireRoadStore.MillionaireRoadScenarioResults) { scenario in
+                MillionaireRoadScenarioRow(scenario: scenario)
+            }
+        }
+    }
+}
+
+struct MillionaireRoadLearnScreen: View {
+    var body: some View {
+        MillionaireRoadScreen(title: "Knowledge Base", subtitle: "PLANNING BASICS", balance: "\(MillionaireRoadKnowledgeBase.count) guides") {
+            ForEach(MillionaireRoadKnowledgeBase) { article in
+                MillionaireRoadArticleCard(article: article)
+            }
+        }
+    }
+}
+
+struct MillionaireRoadReportsScreen: View {
+    @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
+    var MillionaireRoadShowToast: (String) -> Void
+
+    var body: some View {
+        MillionaireRoadScreen(title: "Road Report", subtitle: "MONTHLY REVIEW", balance: MillionaireRoadStore.MillionaireRoadProjectedTargetDateText) {
+            MillionaireRoadReportHero()
+            MillionaireRoadSourceMixCard()
+            MillionaireRoadActionChecklist(MillionaireRoadShowToast: MillionaireRoadShowToast)
+            MillionaireRoadPlanningInputsCard(MillionaireRoadShowToast: MillionaireRoadShowToast)
+            MillionaireRoadInlineSettingsCard()
+        }
+    }
+}
+
+struct MillionaireRoadScreen<Content: View>: View {
+    var title: String
+    var subtitle: String
+    var balance: String
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                MillionaireRoadHeader(title: title, subtitle: subtitle, balance: balance)
+                content
             }
             .MillionaireRoadScreenPadding()
         }
@@ -120,7 +314,6 @@ struct MillionaireRoadDashboardHero: View {
     var body: some View {
         GeometryReader { proxy in
             let width = proxy.size.width
-
             ZStack(alignment: .bottom) {
                 Image("MillionaireRoadBackground")
                     .resizable()
@@ -128,39 +321,27 @@ struct MillionaireRoadDashboardHero: View {
                     .frame(width: width, height: 292)
                     .clipped()
                     .clipShape(RoundedRectangle(cornerRadius: 26))
-
-                LinearGradient(
-                    colors: [Color.black.opacity(0.76), Color.black.opacity(0.22), Color.black.opacity(0.80)],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-                .frame(width: width, height: 292)
-                .clipShape(RoundedRectangle(cornerRadius: 26))
-
+                LinearGradient(colors: [Color.black.opacity(0.76), Color.black.opacity(0.24), Color.black.opacity(0.80)], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: width, height: 292)
+                    .clipShape(RoundedRectangle(cornerRadius: 26))
                 Image("MillionaireRoadWalker")
                     .resizable()
                     .scaledToFit()
-                    .frame(height: 188)
+                    .frame(height: 180)
                     .frame(width: width, alignment: .trailing)
-                    .padding(.trailing, 4)
-                    .padding(.bottom, 46)
-                    .allowsHitTesting(false)
-
+                    .padding(.trailing, 2)
+                    .padding(.bottom, 48)
                 VStack(alignment: .leading, spacing: 12) {
                     Image("MillionaireRoadLogo")
                         .resizable()
                         .scaledToFit()
                         .frame(width: min(164, width * 0.46))
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(MillionaireRoadStore.MillionaireRoadNetWorthText)
-                            .font(.system(size: 31, weight: .black))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.65)
-                        Text("Current road value")
-                            .font(.system(size: 11, weight: .black))
-                            .foregroundStyle(MillionaireRoadTheme.gold)
-                    }
-                    Spacer(minLength: 0)
+                    Text(MillionaireRoadStore.MillionaireRoadNetWorthText)
+                        .font(.system(size: 34, weight: .black))
+                    Text("Current capital roadmap value")
+                        .font(.system(size: 12, weight: .black))
+                        .foregroundStyle(MillionaireRoadTheme.gold)
+                    Spacer()
                     VStack(alignment: .leading, spacing: 7) {
                         HStack {
                             Text("\(MillionaireRoadStore.MillionaireRoadProgressText) complete")
@@ -174,152 +355,14 @@ struct MillionaireRoadDashboardHero: View {
                             .tint(MillionaireRoadTheme.gold)
                     }
                     .padding(12)
-                    .background(Color.black.opacity(0.42), in: RoundedRectangle(cornerRadius: 16))
+                    .background(Color.black.opacity(0.44), in: RoundedRectangle(cornerRadius: 16))
                 }
                 .padding(16)
                 .frame(width: width, height: 292, alignment: .leading)
             }
-            .frame(width: width, height: 292)
             .overlay(RoundedRectangle(cornerRadius: 26).stroke(MillionaireRoadTheme.gold.opacity(0.45), lineWidth: 1.5))
         }
         .frame(height: 292)
-    }
-}
-
-struct MillionaireRoadLogScreen: View {
-    @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
-    @State private var MillionaireRoadAmount = ""
-    @State private var MillionaireRoadTitle = ""
-    @State private var MillionaireRoadType = MillionaireRoadIncomeType.business
-    var MillionaireRoadShowToast: (String) -> Void
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                MillionaireRoadHeader(title: "Profit Log", subtitle: "ADD PROGRESS", balance: MillionaireRoadStore.MillionaireRoadNetWorthText)
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("Add income, savings, or investment growth")
-                        .font(.system(size: 20, weight: .black))
-                    Picker("Type", selection: $MillionaireRoadType) {
-                        ForEach(MillionaireRoadIncomeType.allCases) { type in
-                            Text(type.rawValue).tag(type)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    TextField("Title, e.g. freelance project", text: $MillionaireRoadTitle)
-                        .MillionaireRoadInputSurface()
-                    TextField("Amount", text: $MillionaireRoadAmount)
-                        .keyboardType(.decimalPad)
-                        .MillionaireRoadInputSurface()
-                    Button {
-                        let value = Double(MillionaireRoadAmount.replacingOccurrences(of: ",", with: ".")) ?? 0
-                        MillionaireRoadShowToast(MillionaireRoadStore.MillionaireRoadAddEntry(type: MillionaireRoadType, title: MillionaireRoadTitle, amount: value))
-                        if value > 0 {
-                            MillionaireRoadAmount = ""
-                            MillionaireRoadTitle = ""
-                        }
-                    } label: {
-                        Label("Add to Road", systemImage: "plus.circle.fill")
-                    }
-                    .buttonStyle(MillionaireRoadPrimaryButtonStyle())
-                }
-                .padding(16)
-                .MillionaireRoadPanel(cornerRadius: 24)
-
-                MillionaireRoadEntryList()
-            }
-            .MillionaireRoadScreenPadding()
-        }
-        .scrollIndicators(.hidden)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-struct MillionaireRoadPlanScreen: View {
-    @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
-    var MillionaireRoadShowToast: (String) -> Void
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                MillionaireRoadHeader(title: "Road Plan", subtitle: "BUILD MONEY SYSTEMS", balance: MillionaireRoadStore.MillionaireRoadNetWorthText)
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("Monthly profit target")
-                        .font(.system(size: 20, weight: .black))
-                    Slider(value: Binding(get: {
-                        MillionaireRoadStore.MillionaireRoadState.monthlyProfitTarget
-                    }, set: {
-                        MillionaireRoadStore.MillionaireRoadAdjustTarget($0)
-                    }), in: 500...50_000, step: 500)
-                    .tint(MillionaireRoadTheme.gold)
-                    Text(MillionaireRoadStore.MillionaireRoadCurrency(MillionaireRoadStore.MillionaireRoadState.monthlyProfitTarget))
-                        .font(.system(size: 30, weight: .black))
-                        .foregroundStyle(MillionaireRoadTheme.gold)
-                }
-                .padding(16)
-                .MillionaireRoadPanel()
-
-                MillionaireRoadScenarioCard()
-                MillionaireRoadActionChecklist(MillionaireRoadShowToast: MillionaireRoadShowToast)
-            }
-            .MillionaireRoadScreenPadding()
-        }
-        .scrollIndicators(.hidden)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-struct MillionaireRoadInsightsScreen: View {
-    @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                MillionaireRoadHeader(title: "Insights", subtitle: "READ YOUR MOMENTUM", balance: MillionaireRoadStore.MillionaireRoadNetWorthText)
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                    MillionaireRoadStatTile(title: "Best Entry", value: MillionaireRoadStore.MillionaireRoadCurrency(MillionaireRoadStore.MillionaireRoadState.stats.bestEntry), icon: "crown.fill", color: MillionaireRoadTheme.gold)
-                    MillionaireRoadStatTile(title: "Streak", value: "\(MillionaireRoadStore.MillionaireRoadState.stats.streak)d", icon: "flame.fill", color: MillionaireRoadTheme.orange)
-                    MillionaireRoadStatTile(title: "Total Logged", value: MillionaireRoadStore.MillionaireRoadCurrency(MillionaireRoadStore.MillionaireRoadState.stats.totalLogged), icon: "sum", color: MillionaireRoadTheme.green)
-                    MillionaireRoadStatTile(title: "Remaining", value: MillionaireRoadStore.MillionaireRoadRemainingText, icon: "map.fill", color: MillionaireRoadTheme.cyan)
-                }
-                MillionaireRoadTrendCard()
-                MillionaireRoadSourceMixCard()
-                MillionaireRoadAdviceCard()
-            }
-            .MillionaireRoadScreenPadding()
-        }
-        .scrollIndicators(.hidden)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-struct MillionaireRoadProfileScreen: View {
-    @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                MillionaireRoadHeader(title: "Profile", subtitle: "ROAD CONTROL CENTER", balance: MillionaireRoadStore.MillionaireRoadNetWorthText)
-                VStack(spacing: 12) {
-                    Image("MillionaireRoadMan")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(height: 178)
-                    Text("Road Builder")
-                        .font(.system(size: 26, weight: .black))
-                    MillionaireRoadSmallPill(text: MillionaireRoadStore.MillionaireRoadCurrentLevel.title, color: MillionaireRoadTheme.gold)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(16)
-                .MillionaireRoadPanel(cornerRadius: 28)
-
-                MillionaireRoadProfileStatsCard()
-                MillionaireRoadInlineSettingsCard()
-            }
-            .MillionaireRoadScreenPadding()
-        }
-        .scrollIndicators(.hidden)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -348,12 +391,208 @@ struct MillionaireRoadStatTile: View {
     }
 }
 
+struct MillionaireRoadMoneyField: View {
+    var title: String
+    @Binding var text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.system(size: 12, weight: .black))
+                .foregroundStyle(MillionaireRoadTheme.muted)
+            TextField(title, text: $text)
+                .keyboardType(.decimalPad)
+                .MillionaireRoadInputSurface()
+        }
+    }
+}
+
+struct MillionaireRoadCashflowSummary: View {
+    @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+            MillionaireRoadStatTile(title: "Income", value: MillionaireRoadStore.MillionaireRoadCurrency(MillionaireRoadStore.MillionaireRoadMonthlyIncome), icon: "arrow.down.circle.fill", color: MillionaireRoadTheme.green)
+            MillionaireRoadStatTile(title: "Expenses", value: MillionaireRoadStore.MillionaireRoadCurrency(MillionaireRoadStore.MillionaireRoadMonthlyExpenses), icon: "arrow.up.circle.fill", color: MillionaireRoadTheme.orange)
+            MillionaireRoadStatTile(title: "Savings", value: MillionaireRoadStore.MillionaireRoadCurrency(MillionaireRoadStore.MillionaireRoadMonthlySavings), icon: "banknote.fill", color: MillionaireRoadTheme.gold)
+            MillionaireRoadStatTile(title: "Rate", value: "\(Int(MillionaireRoadStore.MillionaireRoadSavingsRate * 100))%", icon: "percent", color: MillionaireRoadTheme.cyan)
+        }
+    }
+}
+
+struct MillionaireRoadCategoryBreakdownCard: View {
+    @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
+
+    var total: Double {
+        max(1, MillionaireRoadStore.MillionaireRoadCategorySlices.reduce(0) { $0 + $1.value })
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            Text("Category Breakdown")
+                .font(.system(size: 20, weight: .black))
+            ForEach(MillionaireRoadStore.MillionaireRoadCategorySlices.filter { $0.value > 0 }) { slice in
+                HStack(spacing: 10) {
+                    Image(systemName: slice.category.icon)
+                        .foregroundStyle(MillionaireRoadTheme.gold)
+                        .frame(width: 28)
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack {
+                            Text(slice.category.rawValue)
+                                .font(.system(size: 13, weight: .black))
+                            Spacer()
+                            Text(MillionaireRoadStore.MillionaireRoadCurrency(slice.value))
+                                .font(.system(size: 13, weight: .black))
+                        }
+                        ProgressView(value: slice.value / total)
+                            .tint(MillionaireRoadTheme.gold)
+                    }
+                }
+            }
+            if MillionaireRoadStore.MillionaireRoadCategorySlices.allSatisfy({ $0.value == 0 }) {
+                Text("Add income, expenses or savings to build your category report.")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(MillionaireRoadTheme.muted)
+            }
+        }
+        .padding(16)
+        .MillionaireRoadPanel()
+    }
+}
+
+struct MillionaireRoadCashflowList: View {
+    @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Recent Records")
+                .font(.system(size: 20, weight: .black))
+            if MillionaireRoadStore.MillionaireRoadState.cashflowEntries.isEmpty {
+                Text("No records yet. Add your first cashflow entry.")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(MillionaireRoadTheme.muted)
+            } else {
+                ForEach(MillionaireRoadStore.MillionaireRoadState.cashflowEntries.prefix(10)) { entry in
+                    MillionaireRoadCashflowRow(entry: entry)
+                }
+            }
+        }
+        .padding(16)
+        .MillionaireRoadPanel()
+    }
+}
+
+struct MillionaireRoadCashflowRow: View {
+    @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
+    var entry: MillionaireRoadCashflowEntry
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: entry.category.icon)
+                .foregroundStyle(entry.kind == .expense ? MillionaireRoadTheme.orange : MillionaireRoadTheme.green)
+                .frame(width: 34, height: 34)
+                .background(Color.white.opacity(0.08), in: Circle())
+            VStack(alignment: .leading, spacing: 3) {
+                Text(entry.title)
+                    .font(.system(size: 14, weight: .black))
+                Text("\(entry.category.rawValue) · \(entry.kind.rawValue)")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(MillionaireRoadTheme.muted)
+            }
+            Spacer()
+            Text((entry.kind == .expense ? "-" : "+") + MillionaireRoadStore.MillionaireRoadCurrency(entry.amount))
+                .font(.system(size: 14, weight: .black))
+                .foregroundStyle(entry.kind == .expense ? MillionaireRoadTheme.orange : MillionaireRoadTheme.gold)
+        }
+        .padding(10)
+        .background(Color.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+struct MillionaireRoadCapitalSubtractCard: View {
+    @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
+    @Binding var MillionaireRoadTitle: String
+    @Binding var MillionaireRoadAmount: String
+    var MillionaireRoadShowToast: (String) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            HStack(spacing: 10) {
+                Image(systemName: "minus.circle.fill")
+                    .foregroundStyle(MillionaireRoadTheme.orange)
+                    .font(.system(size: 22, weight: .black))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Subtract from capital")
+                        .font(.system(size: 20, weight: .black))
+                    Text("Use this for withdrawals from money already accumulated on the road.")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(MillionaireRoadTheme.muted)
+                }
+            }
+            TextField("Reason, e.g. emergency repair", text: $MillionaireRoadTitle)
+                .MillionaireRoadInputSurface()
+            TextField("Amount", text: $MillionaireRoadAmount)
+                .keyboardType(.decimalPad)
+                .MillionaireRoadInputSurface()
+            Button {
+                let value = Double(MillionaireRoadAmount.replacingOccurrences(of: ",", with: ".")) ?? 0
+                let message = MillionaireRoadStore.MillionaireRoadSubtractCapital(category: .lifestyle, title: MillionaireRoadTitle, amount: value)
+                MillionaireRoadShowToast(message)
+                if value > 0 {
+                    MillionaireRoadTitle = ""
+                    MillionaireRoadAmount = ""
+                }
+            } label: {
+                Label("Record Withdrawal", systemImage: "minus")
+            }
+            .buttonStyle(MillionaireRoadSecondaryButtonStyle())
+        }
+        .padding(16)
+        .MillionaireRoadPanel(cornerRadius: 24)
+    }
+}
+
+struct MillionaireRoadTrendCard: View {
+    @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
+
+    var maxValue: Double {
+        max(1, MillionaireRoadStore.MillionaireRoadMonthlyTrend.map { abs($0.value) }.max() ?? 1)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("Momentum Chart")
+                    .font(.system(size: 20, weight: .black))
+                Spacer()
+                MillionaireRoadSmallPill(text: "6 months", color: MillionaireRoadTheme.cyan)
+            }
+            HStack(alignment: .bottom, spacing: 10) {
+                ForEach(MillionaireRoadStore.MillionaireRoadMonthlyTrend) { point in
+                    VStack(spacing: 7) {
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(LinearGradient(colors: [MillionaireRoadTheme.gold, MillionaireRoadTheme.orange], startPoint: .top, endPoint: .bottom))
+                            .frame(height: max(8, CGFloat(abs(point.value) / maxValue) * 104))
+                        Text(point.title)
+                            .font(.system(size: 10, weight: .black))
+                            .foregroundStyle(MillionaireRoadTheme.muted)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .frame(height: 142, alignment: .bottom)
+        }
+        .padding(16)
+        .MillionaireRoadPanel()
+    }
+}
+
 struct MillionaireRoadLevelRoad: View {
     @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
 
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
-            Text("Millionaire Map")
+            Text("Milestone Map")
                 .font(.system(size: 20, weight: .black))
             ForEach(MillionaireRoadLevels) { level in
                 HStack(spacing: 12) {
@@ -387,119 +626,145 @@ struct MillionaireRoadLevelRoad: View {
     }
 }
 
-struct MillionaireRoadEntryList: View {
+struct MillionaireRoadSliderRow: View {
     @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
+    var title: String
+    @Binding var value: Double
+    var range: ClosedRange<Double>
+    @State private var MillionaireRoadManualValue = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Recent Progress")
-                .font(.system(size: 20, weight: .black))
-            if MillionaireRoadStore.MillionaireRoadState.entries.isEmpty {
-                Text("No entries yet. Add your first profit, saving, or investment growth.")
-                    .font(.system(size: 13, weight: .bold))
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(title)
+                    .font(.system(size: 13, weight: .black))
+                Spacer()
+                Text(MillionaireRoadStore.MillionaireRoadCurrency(value))
+                    .font(.system(size: 13, weight: .black))
+                    .foregroundStyle(MillionaireRoadTheme.gold)
+            }
+            Slider(value: $value, in: range, step: 100)
+                .tint(MillionaireRoadTheme.gold)
+            HStack(spacing: 8) {
+                TextField("Manual amount", text: $MillionaireRoadManualValue)
+                    .keyboardType(.decimalPad)
+                    .MillionaireRoadInputSurface()
+                Button("Apply") {
+                    let typed = Double(MillionaireRoadManualValue.replacingOccurrences(of: ",", with: ".")) ?? value
+                    value = min(range.upperBound, max(range.lowerBound, typed))
+                }
+                .font(.system(size: 12, weight: .black))
+                .foregroundStyle(MillionaireRoadTheme.abyss)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(MillionaireRoadTheme.gold, in: RoundedRectangle(cornerRadius: 12))
+            }
+        }
+    }
+}
+
+struct MillionaireRoadMetricPill: View {
+    var title: String
+    var value: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(value)
+                .font(.system(size: 18, weight: .black))
+            Text(title)
+                .font(.system(size: 11, weight: .black))
+                .foregroundStyle(MillionaireRoadTheme.muted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+struct MillionaireRoadScenarioRow: View {
+    @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
+    var scenario: MillionaireRoadScenarioResult
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Circle()
+                .fill(Color(hex: scenario.colorHex))
+                .frame(width: 18, height: 18)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(scenario.title)
+                    .font(.system(size: 16, weight: .black))
+                Text(scenario.note)
+                    .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(MillionaireRoadTheme.muted)
-            } else {
-                ForEach(MillionaireRoadStore.MillionaireRoadState.entries.prefix(8)) { entry in
-                    HStack {
-                        Image("MillionaireRoadCoin")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 34, height: 34)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(entry.title)
-                                .font(.system(size: 14, weight: .black))
-                            Text(entry.type.rawValue)
-                                .font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(MillionaireRoadTheme.muted)
-                        }
-                        Spacer()
-                        Text(MillionaireRoadStore.MillionaireRoadCurrency(entry.amount))
-                            .font(.system(size: 14, weight: .black))
-                            .foregroundStyle(MillionaireRoadTheme.gold)
-                    }
-                    .padding(10)
-                    .background(Color.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 14))
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 3) {
+                Text("\(scenario.months)m")
+                    .font(.system(size: 18, weight: .black))
+                Text(MillionaireRoadStore.MillionaireRoadCurrency(scenario.monthlySurplus))
+                    .font(.system(size: 11, weight: .black))
+                    .foregroundStyle(MillionaireRoadTheme.gold)
+            }
+        }
+        .padding(14)
+        .MillionaireRoadPanel(cornerRadius: 18)
+    }
+}
+
+struct MillionaireRoadArticleCard: View {
+    var article: MillionaireRoadKnowledgeArticle
+
+    var body: some View {
+        DisclosureGroup {
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(article.body, id: \.self) { paragraph in
+                    Text(paragraph)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(MillionaireRoadTheme.muted)
+                        .lineSpacing(3)
+                }
+            }
+            .padding(.top, 10)
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: article.icon)
+                    .foregroundStyle(MillionaireRoadTheme.gold)
+                    .frame(width: 34, height: 34)
+                    .background(Color.white.opacity(0.08), in: Circle())
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(article.title)
+                        .font(.system(size: 17, weight: .black))
+                    Text("\(article.readTime) · \(article.summary)")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(MillionaireRoadTheme.muted)
+                        .lineLimit(2)
                 }
             }
         }
         .padding(16)
-        .MillionaireRoadPanel()
+        .MillionaireRoadPanel(cornerRadius: 20)
     }
 }
 
-struct MillionaireRoadAdviceCard: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Next Smart Moves")
-                .font(.system(size: 20, weight: .black))
-            MillionaireRoadAdviceRow(icon: "1.circle.fill", text: "Log every profit source so your trend line stays honest.")
-            MillionaireRoadAdviceRow(icon: "2.circle.fill", text: "Push one scalable lane: business, side project, or investing.")
-            MillionaireRoadAdviceRow(icon: "3.circle.fill", text: "Review your monthly target and raise it when it becomes easy.")
-        }
-        .padding(16)
-        .MillionaireRoadPanel()
-    }
-}
-
-struct MillionaireRoadAdviceRow: View {
-    var icon: String
-    var text: String
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon)
-                .foregroundStyle(MillionaireRoadTheme.gold)
-            Text(text)
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(MillionaireRoadTheme.muted)
-        }
-    }
-}
-
-struct MillionaireRoadTrendCard: View {
+struct MillionaireRoadReportHero: View {
     @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
-
-    private var maxValue: Double {
-        max(1, MillionaireRoadStore.MillionaireRoadMonthlyTrend.map(\.value).max() ?? 1)
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Text("Momentum Chart")
-                    .font(.system(size: 20, weight: .black))
-                Spacer()
-                MillionaireRoadSmallPill(text: "6 months", color: MillionaireRoadTheme.cyan)
+            Text("Monthly Road Report")
+                .font(.system(size: 24, weight: .black))
+            Text("A local summary based on your user-entered planning records.")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(MillionaireRoadTheme.muted)
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                MillionaireRoadMetricPill(title: "Current capital", value: MillionaireRoadStore.MillionaireRoadNetWorthText)
+                MillionaireRoadMetricPill(title: "Target gap", value: MillionaireRoadStore.MillionaireRoadRemainingText)
+                MillionaireRoadMetricPill(title: "Best entry", value: MillionaireRoadStore.MillionaireRoadCurrency(MillionaireRoadStore.MillionaireRoadState.stats.bestEntry))
+                MillionaireRoadMetricPill(title: "Records", value: "\(MillionaireRoadStore.MillionaireRoadState.stats.logCount)")
             }
-            HStack(alignment: .bottom, spacing: 10) {
-                ForEach(MillionaireRoadStore.MillionaireRoadMonthlyTrend) { point in
-                    VStack(spacing: 7) {
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(
-                                LinearGradient(colors: [MillionaireRoadTheme.gold, MillionaireRoadTheme.orange], startPoint: .top, endPoint: .bottom)
-                            )
-                            .frame(height: max(8, CGFloat(point.value / maxValue) * 104))
-                            .overlay(alignment: .top) {
-                                if point.value > 0 {
-                                    Text(MillionaireRoadStore.MillionaireRoadCurrency(point.value))
-                                        .font(.system(size: 9, weight: .black))
-                                        .foregroundStyle(MillionaireRoadTheme.abyss)
-                                        .lineLimit(1)
-                                        .minimumScaleFactor(0.55)
-                                        .padding(.top, 4)
-                                }
-                            }
-                        Text(point.title)
-                            .font(.system(size: 10, weight: .black))
-                            .foregroundStyle(MillionaireRoadTheme.muted)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-            }
-            .frame(height: 142, alignment: .bottom)
         }
         .padding(16)
-        .MillionaireRoadPanel()
+        .MillionaireRoadPanel(cornerRadius: 24)
     }
 }
 
@@ -507,17 +772,27 @@ struct MillionaireRoadSourceMixCard: View {
     @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
 
     private var total: Double {
-        max(1, MillionaireRoadStore.MillionaireRoadSourceSlices.reduce(0) { $0 + $1.value })
+        max(1, MillionaireRoadStore.MillionaireRoadCategorySlices.reduce(0) { $0 + $1.value })
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
-            Text("Source Mix")
+            Text("Activity Mix")
                 .font(.system(size: 20, weight: .black))
-            ForEach(MillionaireRoadStore.MillionaireRoadSourceSlices) { slice in
+            let activeSlices = MillionaireRoadStore.MillionaireRoadCategorySlices.filter { $0.value > 0 }
+            if activeSlices.isEmpty {
+                Text("Cashflow records will appear here as a category mix for review.")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(MillionaireRoadTheme.muted)
+            }
+            ForEach(activeSlices) { slice in
                 VStack(alignment: .leading, spacing: 7) {
                     HStack {
-                        Text(slice.type.rawValue)
+                        HStack(spacing: 7) {
+                            Image(systemName: slice.category.icon)
+                                .foregroundStyle(MillionaireRoadTheme.gold)
+                            Text(slice.category.rawValue)
+                        }
                             .font(.system(size: 13, weight: .black))
                         Spacer()
                         Text(MillionaireRoadStore.MillionaireRoadCurrency(slice.value))
@@ -528,53 +803,12 @@ struct MillionaireRoadSourceMixCard: View {
                         ZStack(alignment: .leading) {
                             Capsule().fill(Color.white.opacity(0.08))
                             Capsule()
-                                .fill(MillionaireRoadColorForIncome(slice.type))
+                                .fill(MillionaireRoadColorForCategory(slice.category))
                                 .frame(width: proxy.size.width * CGFloat(slice.value / total))
                         }
                     }
                     .frame(height: 9)
                 }
-            }
-        }
-        .padding(16)
-        .MillionaireRoadPanel()
-    }
-}
-
-struct MillionaireRoadScenarioCard: View {
-    @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
-
-    private var scenarios: [(String, Double, Color)] {
-        [
-            ("Steady", 0.75, MillionaireRoadTheme.cyan),
-            ("Target", 1.0, MillionaireRoadTheme.gold),
-            ("Sprint", 1.5, MillionaireRoadTheme.green)
-        ]
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            Text("Route Simulator")
-                .font(.system(size: 20, weight: .black))
-            ForEach(scenarios, id: \.0) { name, multiplier, color in
-                let monthly = max(1, MillionaireRoadStore.MillionaireRoadState.monthlyProfitTarget * multiplier)
-                let months = Int(ceil(max(0, MillionaireRoadStore.MillionaireRoadState.targetAmount - MillionaireRoadStore.MillionaireRoadState.currentNetWorth) / monthly))
-                HStack {
-                    Image(systemName: "arrow.triangle.turn.up.right.circle.fill")
-                        .foregroundStyle(color)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(name)
-                            .font(.system(size: 14, weight: .black))
-                        Text("\(MillionaireRoadStore.MillionaireRoadCurrency(monthly))/month")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(MillionaireRoadTheme.muted)
-                    }
-                    Spacer()
-                    Text("\(months)m")
-                        .font(.system(size: 18, weight: .black))
-                }
-                .padding(12)
-                .background(Color.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 16))
             }
         }
         .padding(16)
@@ -621,22 +855,6 @@ struct MillionaireRoadActionChecklist: View {
     }
 }
 
-struct MillionaireRoadProfileStatsCard: View {
-    @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            Text("Road Metrics")
-                .font(.system(size: 20, weight: .black))
-            MillionaireRoadMetricRow(title: "Average entry", value: MillionaireRoadStore.MillionaireRoadCurrency(MillionaireRoadStore.MillionaireRoadAverageEntry), icon: "divide.circle.fill")
-            MillionaireRoadMetricRow(title: "Best entry", value: MillionaireRoadStore.MillionaireRoadCurrency(MillionaireRoadStore.MillionaireRoadState.stats.bestEntry), icon: "star.circle.fill")
-            MillionaireRoadMetricRow(title: "Logged records", value: "\(MillionaireRoadStore.MillionaireRoadState.stats.logCount)", icon: "list.bullet.circle.fill")
-        }
-        .padding(16)
-        .MillionaireRoadPanel()
-    }
-}
-
 struct MillionaireRoadInlineSettingsCard: View {
     @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
 
@@ -662,36 +880,72 @@ struct MillionaireRoadInlineSettingsCard: View {
     }
 }
 
-struct MillionaireRoadMetricRow: View {
-    var title: String
-    var value: String
-    var icon: String
+struct MillionaireRoadPlanningInputsCard: View {
+    @EnvironmentObject private var MillionaireRoadStore: MillionaireRoadLocalStore
+    @State private var MillionaireRoadIncome = ""
+    @State private var MillionaireRoadExpenses = ""
+    @State private var MillionaireRoadSideIncome = ""
+    @State private var MillionaireRoadTargetDate = Date()
+    @State private var MillionaireRoadRisk = "Balanced"
+    @State private var MillionaireRoadDidLoad = false
+    var MillionaireRoadShowToast: (String) -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .foregroundStyle(MillionaireRoadTheme.gold)
-                .frame(width: 34, height: 34)
-                .background(Color.white.opacity(0.08), in: Circle())
-            Text(title)
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(MillionaireRoadTheme.muted)
-            Spacer()
-            Text(value)
-                .font(.system(size: 15, weight: .black))
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 10) {
+                Image(systemName: "slider.horizontal.below.rectangle")
+                    .foregroundStyle(MillionaireRoadTheme.cyan)
+                    .font(.system(size: 22, weight: .black))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Planning Inputs")
+                        .font(.system(size: 20, weight: .black))
+                    Text("Update salary, expenses and target assumptions without resetting progress.")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(MillionaireRoadTheme.muted)
+                }
+            }
+            MillionaireRoadMoneyField(title: "Monthly income", text: $MillionaireRoadIncome)
+            MillionaireRoadMoneyField(title: "Monthly expenses", text: $MillionaireRoadExpenses)
+            MillionaireRoadMoneyField(title: "Side income", text: $MillionaireRoadSideIncome)
+            DatePicker("Target review date", selection: $MillionaireRoadTargetDate, displayedComponents: .date)
+                .font(.system(size: 13, weight: .bold))
+            Picker("Planning style", selection: $MillionaireRoadRisk) {
+                ForEach(["Conservative", "Balanced", "Ambitious"], id: \.self) { Text($0).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            Button {
+                let message = MillionaireRoadStore.MillionaireRoadUpdatePlanningInputs(
+                    monthlyIncome: Double(MillionaireRoadIncome.replacingOccurrences(of: ",", with: ".")) ?? MillionaireRoadStore.MillionaireRoadState.monthlyIncome,
+                    monthlyExpenses: Double(MillionaireRoadExpenses.replacingOccurrences(of: ",", with: ".")) ?? MillionaireRoadStore.MillionaireRoadState.monthlyExpenses,
+                    sideIncome: Double(MillionaireRoadSideIncome.replacingOccurrences(of: ",", with: ".")) ?? MillionaireRoadStore.MillionaireRoadState.monthlySideIncome,
+                    targetDate: MillionaireRoadTargetDate,
+                    riskStyle: MillionaireRoadRisk
+                )
+                MillionaireRoadShowToast(message)
+            } label: {
+                Label("Update Plan", systemImage: "checkmark.circle.fill")
+            }
+            .buttonStyle(MillionaireRoadPrimaryButtonStyle())
         }
-        .padding(12)
-        .background(Color.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 16))
+        .padding(16)
+        .MillionaireRoadPanel(cornerRadius: 24)
+        .onAppear {
+            guard !MillionaireRoadDidLoad else { return }
+            MillionaireRoadIncome = String(Int(MillionaireRoadStore.MillionaireRoadState.monthlyIncome))
+            MillionaireRoadExpenses = String(Int(MillionaireRoadStore.MillionaireRoadState.monthlyExpenses))
+            MillionaireRoadSideIncome = String(Int(MillionaireRoadStore.MillionaireRoadState.monthlySideIncome))
+            MillionaireRoadTargetDate = MillionaireRoadStore.MillionaireRoadState.targetDate
+            MillionaireRoadRisk = MillionaireRoadStore.MillionaireRoadState.riskStyle
+            MillionaireRoadDidLoad = true
+        }
     }
 }
 
-private func MillionaireRoadColorForIncome(_ type: MillionaireRoadIncomeType) -> Color {
-    switch type {
-    case .salary: return MillionaireRoadTheme.cyan
-    case .business: return MillionaireRoadTheme.gold
-    case .sideProject: return MillionaireRoadTheme.purple
-    case .investment: return MillionaireRoadTheme.green
-    case .saving: return MillionaireRoadTheme.orange
+private func MillionaireRoadColorForCategory(_ category: MillionaireRoadCashflowCategory) -> Color {
+    switch category.defaultKind {
+    case .income: return MillionaireRoadTheme.green
+    case .expense: return MillionaireRoadTheme.orange
+    case .saving: return MillionaireRoadTheme.gold
     }
 }
 
